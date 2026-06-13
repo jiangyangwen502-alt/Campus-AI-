@@ -1,0 +1,6 @@
+{
+  "name": "Campus AI 助学伴侣",
+  "description": "面向高校辅导员与学生的智能学工系统。包含假期去向AI一句话智能填报与校验、学业/生活多维风险预警、AI温情关怀话术生、约谈建档与追踪、月度学情分析报告一键生成等核心功能，大幅度减轻辅导员事务性工作负担，提升有温度的精准育人效益。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
