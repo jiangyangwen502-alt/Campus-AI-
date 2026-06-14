@@ -84,8 +84,8 @@ export const initialStudents: Student[] = [
     ],
     holidayReported: true,
     holidayInfo: {
-      departureDate: "2026-07-05",
-      returnDate: "2026-07-01", // Code logical error: Return earlier than departure!
+      departureDate: "2026-06-05",
+      returnDate: "2026-06-11", // Past date to trigger return date arrived but no gate records!
       destinationProvince: "浙江省",
       destinationCity: "杭州市",
       transportation: "火车",
@@ -93,7 +93,7 @@ export const initialStudents: Student[] = [
       emergencyContactPhone: "13855556666",
       scenario: "home",
       isAIVerified: false,
-      aiWarnings: ["返校日期 (07-01) 逻辑异常，不能早于离校日期 (07-05)"],
+      aiWarnings: ["【门禁预警】系统检测到该生预计返校报到日期（2026-06-11）已到，但校区/宿舍物理网格门禁设备中仍未检测到任何进出刷卡数据，提示失联或逾期未归异态"],
       submittedAt: "2026-06-13 09:20"
     },
     careRecords: []
@@ -161,7 +161,7 @@ export const initialStudents: Student[] = [
       emergencyContactPhone: "18266667777",
       scenario: "home",
       isAIVerified: false,
-      aiWarnings: ["返校日期 (09-08) 迟于学校统一开学教学周注册日 (09-01) 达7天"],
+      aiWarnings: ["【延退预警】返校日期（2026-09-08）晚于学校秋季开学日（2026-09-01）达7天（超过3天），且学工管理系统后台未检索到任何提交并获批的缓注册或假期延期请假单"],
       submittedAt: "2026-06-13 08:30"
     },
     careRecords: []

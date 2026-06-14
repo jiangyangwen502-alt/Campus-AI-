@@ -3,6 +3,7 @@ import { Student, HolidayInfo, HolidayReportConfig, CareRecord } from "./types";
 import { initialStudents, initialHolidayConfig } from "./data";
 import StudentView from "./components/StudentView";
 import CounselorView from "./components/CounselorView";
+import StudentAffairsView from "./components/StudentAffairsView";
 import { 
   Sparkles, 
   SwitchCamera, 
@@ -11,11 +12,12 @@ import {
   HeartHandshake, 
   BadgeHelp, 
   AlertCircle,
-  FileSpreadsheet
+  FileSpreadsheet,
+  Building2
 } from "lucide-react";
 
 export default function App() {
-  const [role, setRole] = useState<"student" | "counselor">("counselor");
+  const [role, setRole] = useState<"student" | "counselor" | "student_affairs">("student_affairs");
   const [students, setStudents] = useState<Student[]>([]);
   const [holidayConfig, setHolidayConfig] = useState<HolidayReportConfig>(initialHolidayConfig);
 
@@ -26,7 +28,21 @@ export default function App() {
     
     if (savedStudents) {
       try {
-        setStudents(JSON.parse(savedStudents));
+        const parsed: Student[] = JSON.parse(savedStudents);
+        // Automatically patch out-of-date logical errors in cache
+        const patched = parsed.map(s => {
+          if (s.id === "20240103" && s.holidayInfo?.departureDate === "2026-07-05") {
+            const fresh = initialStudents.find(i => i.id === "20240103");
+            return fresh ? { ...s, holidayInfo: fresh.holidayInfo } : s;
+          }
+          if (s.holidayInfo?.aiWarnings?.some(w => w.includes("早于或等同于") || w.includes("不能早于离校日期"))) {
+            const fresh = initialStudents.find(i => i.id === s.id);
+            return fresh ? { ...s, holidayInfo: fresh.holidayInfo } : s;
+          }
+          return s;
+        });
+        setStudents(patched);
+        localStorage.setItem("campus_ai_students", JSON.stringify(patched));
       } catch (err) {
         setStudents(initialStudents);
       }
@@ -168,13 +184,13 @@ export default function App() {
           <div className="flex items-center gap-1.5 bg-gray-50 p-1.5 rounded-xl border border-gray-100">
             <button
               onClick={() => setRole("student")}
-              className={`flex items-center gap-1.5 px-4.5 py-2 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                 role === "student"
                   ? "bg-white text-indigo-600 shadow-sm"
                   : "text-gray-450 hover:text-gray-700"
               }`}
             >
-              <HeartHandshake className="w-4 h-4" /> 学生登提报端 (小程序卡片)
+              <HeartHandshake className="w-4 h-4" /> 学生登提报端
             </button>
             <button
               onClick={() => setRole("counselor")}
@@ -186,16 +202,30 @@ export default function App() {
             >
               <UserCheck className="w-4 h-4" /> 辅导员管理控制台
             </button>
+            <button
+              onClick={() => setRole("student_affairs")}
+              className={`flex items-center gap-1.5 px-4.5 py-2 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                role === "student_affairs"
+                  ? "bg-white text-indigo-600 shadow-sm"
+                  : "text-gray-450 hover:text-gray-700"
+              }`}
+            >
+              <Building2 className="w-4 h-4" /> 学工处汇总星盘
+            </button>
           </div>
 
           {/* External Profile user name */}
           <div className="hidden md:flex items-center gap-3">
             <div className="text-right">
-              <span className="text-sm font-semibold text-gray-800 block">许老师</span>
-              <span className="text-xs text-gray-400 block max-w-[150px] truncate">jiangyangwen502@gmail.com</span>
+              <span className="text-sm font-semibold text-gray-800 block">
+                {role === "student_affairs" ? "学校学工处主管" : role === "student" ? "张同学" : "许老师"}
+              </span>
+              <span className="text-xs text-gray-400 block max-w-[150px] truncate">
+                {role === "student_affairs" ? "studentaffairs@university.edu" : role === "student" ? "student2024@university.edu" : "jiangyangwen502@gmail.com"}
+              </span>
             </div>
-            <div className="w-10 h-10 rounded-full bg-gray-50 border border-gray-200/60 flex items-center justify-center font-bold text-indigo-600 text-sm shadow-sm">
-              许
+            <div className="w-10 h-10 rounded-full bg-gray-50 border border-gray-200/65 flex items-center justify-center font-bold text-indigo-650 text-indigo-600 text-sm shadow-sm select-none">
+              {role === "student_affairs" ? "学" : role === "student" ? "生" : "许"}
             </div>
           </div>
 
@@ -209,7 +239,7 @@ export default function App() {
             students={students} 
             onUpdateStudentHoliday={handleUpdateStudentHoliday} 
           />
-        ) : (
+        ) : role === "counselor" ? (
           <CounselorView 
             students={students} 
             holidayConfig={holidayConfig}
@@ -217,6 +247,10 @@ export default function App() {
             onAddCareRecord={handleAddCareRecord}
             onMuteAnomaly={handleMuteAnomaly}
             onVerifyAnomaly={handleVerifyAnomaly}
+          />
+        ) : (
+          <StudentAffairsView 
+            students={students}
           />
         )}
       </main>

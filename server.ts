@@ -254,6 +254,68 @@ ${JSON.stringify(summary)}
   res.json({ text: fallbackSuggestions });
 });
 
+// 4. Generate WeChat notification kickback warning message for students on audit logical errors or location focus
+app.post("/api/gemini/kickback-copy", async (req, res) => {
+  const {
+    studentName,
+    departureDate,
+    returnDate,
+    destinationProvince,
+    destinationCity,
+    scenario,
+    aiWarnings,
+  } = req.body;
+
+  const ai = getAI();
+  if (ai) {
+    try {
+      const prompt = `你是一个资深的高校辅导员。现在有一个学生在提报2026年暑期放假去向时未能通过AI自锁逻辑或规则校验。为了帮他尽快修正错误并顺利提交，请你充当这位辅导员，为该学生量身定制一款**微信小程序系统打回提醒消息**（限期完成修正）。
+
+此提醒消息的要求是：
+- 语气既要温馨关怀（保护学生自尊、祝他假期愉快），又要明确严肃（告知他具体填错或有逻辑硬伤的字段、冲突点以及不合理的地方，并告知他为什么需要被重新校准）。
+- 表述精炼（微信小程序订阅通知，200字以内、避免啰嗦）。
+- 明确指出他需要在辅导员要求的整改限期内点击进入小程序完成修正并重新提报。
+
+学生填报信息详情：
+- 姓名：${studentName}
+- 离校出发日期：${departureDate}
+- 返校报到日期：${returnDate}
+- 目的地：${destinationProvince || ""} ${destinationCity || ""}
+- 去向类型：${scenario === 'home' ? '回家/回老家' : scenario === 'internship' ? '外地实习工作' : scenario === 'stay' ? '假期在校留宿' : scenario === 'abroad' ? '出境考察留学' : '其他'}
+- 异常告警因子：
+${aiWarnings ? aiWarnings.map((w: string) => `  * ${w}`).join("\n") : "  * 日期冲突或联系电话形式不匹配"}
+
+请直接输出写给学生的这段纯文字通知段落，不要包含Markdown一级/二级等标题或其余花哨包裹。直接从“【智辅去向】${studentName}同学你好：”或“【智辅去向】亲爱的${studentName}同学：”开始写。`;
+
+      const response = await ai.models.generateContent({
+        model: "gemini-3.5-flash",
+        contents: prompt,
+      });
+
+      res.json({ text: response.text });
+      return;
+    } catch (e) {
+      console.error("Gemini failed to generate kickback warning copy:", e);
+    }
+  }
+
+  // High-quality local offline fallback
+  const warningsSummary = aiWarnings && aiWarnings.length > 0
+    ? aiWarnings.join("；")
+    : "存在出发落后于返校日期、失联家长电话雷同或非自然灾害监测阻滞";
+
+  const fallbackText = `【智辅去向退回】亲爱的 ${studentName} 同学你好：
+
+你在提报暑假假期去向时，系统自锁校验发现了以下硬伤阻碍或逻辑预警：
+👉 ${warningsSummary}
+
+这可能导致假期网格台账录入错误。请你在辅导员发起的整改期限内，直接在微信小程序“个人去向”端，重新核对出发时间（${departureDate}）、返校时间（${returnDate}）及预留的家长非同号电话。修正后再次提交。
+
+假期安全是第一位，期待你顺利完成校对，并祝暑期愉快！`;
+
+  res.json({ text: fallbackText });
+});
+
 
 // Configure Vite & general fallback serving
 async function startServer() {

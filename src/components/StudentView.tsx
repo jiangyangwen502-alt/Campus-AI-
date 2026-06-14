@@ -166,6 +166,10 @@ export default function StudentView({ students, onUpdateStudentHoliday }: Studen
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const isValid = validateForm();
+    if (!isValid) {
+      setSubmitSuccess(false);
+      return;
+    }
     
     // Generate AI audit warnings in client state to pass back to database to let counselor audit.
     // That simulates the AI anomaly engine!
@@ -173,14 +177,15 @@ export default function StudentView({ students, onUpdateStudentHoliday }: Studen
     
     const dep = new Date(departureDate);
     const ret = new Date(returnDate);
-    if (ret <= dep) {
-      aiWarningsList.push(`返校日期 (${returnDate}) 早于或等同于离校出发日期 (${departureDate})，属于严重逻辑颠倒`);
-    }
 
     const startSemester = new Date("2026-09-01");
     if (ret > startSemester) {
       const diffDays = Math.ceil((ret.getTime() - startSemester.getTime()) / (1000 * 60 * 60 * 24));
-      aiWarningsList.push(`返校日期晚于开学统一注册周 (${startSemester.toISOString().split("T")[0]}) 达 ${diffDays} 天`);
+      if (diffDays > 3) {
+        aiWarningsList.push(`【延迟注册预警】返校日期（${returnDate}）晚于学校秋季开学日（2026-09-01）达 ${diffDays} 天（超过3天），且系统未匹配到有效的请假备案手续`);
+      } else {
+        aiWarningsList.push(`返校日期晚于开学统一注册周 (${startSemester.toISOString().split("T")[0]}) 达 ${diffDays} 天`);
+      }
     }
 
     if (contactPhone === currentStudent.phone) {
